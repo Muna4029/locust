@@ -99,7 +99,7 @@ def input_listener(key_to_func_map: dict[str, Callable]):
     def input_listener_func():
         try:
             poller = get_poller()
-        except InitError as e:
+        except (InitError, termios.error) as e:
             logging.debug(e)
             return
 
