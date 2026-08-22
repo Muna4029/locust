@@ -42,6 +42,13 @@ jobs:
         enable-cache: true
         cache-dependency-glob: uv.lock
 
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: 22.x
+        cache: yarn
+        cache-dependency-path: locust/webui/yarn.lock
+
     - run: uv venv
 
     - name: Install the project
@@ -51,7 +58,7 @@ jobs:
     - run: git update-index --assume-unchanged uv.lock
 
     # Build and upload the project artifacts
-    - name: Build Python project
+    - name: Build Python project and Web UI
       run: uv build
 
     - name: Upload Python dist as Artifact
@@ -59,6 +66,12 @@ jobs:
       with:
         name: python-dist
         path: dist/*
+
+    - name: Upload Web UI as Artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: webui-dist
+        path: locust/webui/dist/*
 
     # Set workflow metadata in one place so we can pull it out later
     - id: set_tag
@@ -115,27 +128,52 @@ jobs:
       matrix:
         include:
           # Static analysis and utilities
-        - {name: Ruff, python: '3.12', os: ubuntu-latest, group: lint, env: lint:format}
-        - {name: Mypy, python: '3.12', os: ubuntu-latest, group: lint, env: 
-            lint:types}
+        - name: Ruff
+          python: "3.12"
+          os: ubuntu-latest
+          group: lint
+          env: "lint:format"
+        - name: Mypy
+          python: "3.12"
+          os: ubuntu-latest
+          group: lint
+          env: "lint:types"
 
           # Verification of builds and other aspects
-        - {name: Docs Build, python: '3.12', os: ubuntu-latest, group: docs, env: 
-            docs:build}
+        - name: Docs Build
+          python: "3.12"
+          os: ubuntu-latest
+          group: docs
+          env: "docs:build"
 
           # OS Integration tests
-        - {name: Linux, python: '3.12', os: ubuntu-latest, group: test, env: 
-            integration_test_ci:fail_fast}
-        - {name: Windows, python: '3.12', os: windows-latest, group: test, env: 
-            integration_test_ci:fail_fast}
-        - {name: Linux_pytest_locustfile, python: '3.12', os: ubuntu-latest, 
-            group: test, env: integration_test_ci:test_pytest}
+        - name: Linux
+          python: "3.12"
+          os: ubuntu-latest
+          group: test
+          env: "integration_test_ci:fail_fast"
+        - name: Windows
+          python: "3.12"
+          os: windows-latest
+          group: test
+          env: "integration_test_ci:fail_fast"
+        - name: Linux_pytest_locustfile
+          python: "3.12"
+          os: ubuntu-latest
+          group: test
+          env: "integration_test_ci:test_pytest"
 
           # Unit tests on Python versions
-        - {name: Python 3.14, python: '3.14', os: ubuntu-latest, group: test, 
-            env: test:all}
-        - {name: Python 3.10, python: '3.10', os: ubuntu-latest, group: test, 
-            env: test:all}
+        - name: Python 3.14
+          python: "3.14"
+          os: ubuntu-latest
+          group: test
+          env: "test:all"
+        - name: Python 3.10
+          python: "3.10"
+          os: ubuntu-latest
+          group: test
+          env: "test:all"
 
     steps:
     - uses: actions/checkout@v4
@@ -164,6 +202,12 @@ jobs:
       with:
         name: python-dist
         path: dist
+
+    - name: Download Web UI
+      uses: actions/download-artifact@v4
+      with:
+        name: webui-dist
+        path: locust/webui/dist
 
     - name: Run tests
       run: uv run --group ${{ matrix.group }} hatch run +py=${{ matrix.python }}
