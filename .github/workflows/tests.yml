@@ -21,9 +21,9 @@ jobs:
       matrix:
         include:
         - name: Python 3.11
-          python: "3.11"
+          python: '3.11'
           group: test
-          env: "test:all"
+          env: test:all
 
     steps:
     - uses: actions/checkout@v4
